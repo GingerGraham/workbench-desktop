@@ -14,7 +14,7 @@ sync:
   enabled: true
 
 info:
-  description: "GUI desktop app installers and Flatpak"
+  description: "GUI desktop app installers, Flatpak, and AppImages through Gear Lever"
 
 register:
   shell:
@@ -22,6 +22,7 @@ register:
       tier: tools
   installers:
     - src: shell/installers.sh
+    - src: shell/appimages.sh
   getters:
     - name: desktop
       function: get-desktop-functions
