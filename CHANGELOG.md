@@ -4,6 +4,23 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **AppImages through Gear Lever, with updates set up in one command
+  (workbench-core D146).** `wb tools install gearlever` installs Gear Lever
+  from Flathub; without flatpak or Flathub it says to run
+  `wb tools install flatpak gearlever`. `wb tools install audacity`,
+  `joplin`, `internxt`, `lmstudio` and `bionic` each download the current
+  AppImage (SHA-256 checked against GitHub's published digest for
+  Audacity, Joplin and Internxt; HTTPS only for LM Studio and Bionic, which
+  publish no checksum), integrate it with Gear Lever, and set its update
+  source: GitHub releases for Audacity, Joplin and Internxt, lmstudio.ai's
+  latest-release URL for LM Studio and Bionic. Run again, or through
+  `wb tools upgrade`, they re-apply that source, so an app integrated by
+  hand picks it up, and update only when Gear Lever reports a newer
+  release. A `gearlever` command runs the Flatpak's CLI unless you already
+  have one.
+
 ### Changed
 
 - **Bug report template asks for OS family and environment separately.**
