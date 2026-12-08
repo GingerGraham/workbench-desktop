@@ -1,94 +1,66 @@
 # workbench-desktop
 
-GUI desktop app installers + Flatpak, for the
-[`workbench`](https://github.com/GingerGraham/workbench-core) ecosystem.
+Installs desktop apps on Linux, such as Audacity, Joplin, LM Studio, OpenDeck and NotesHub, so each arrives with a menu entry, a checked download where its project allows one, and a way to update it later with one command.
 
-An **ecosystem module** (`workbench-core` ARCHITECTURE.md §2) — meaningless
-standalone. Requires `workbench-core` installed first:
+## Why use it
+
+- You want an AppImage to behave like an installed app. Gear Lever gives it a menu entry and an icon, and `wb tools upgrade joplin` updates it.
+- You want to know what was checked before an app was installed. A download from GitHub is compared with the SHA-256 GitHub publishes for it, and refused without one. The apps that publish no checksum are named, and the installer says so each time.
+- You want Flatpak and Flathub set up once, in a known way, so other tools that need them work.
+- You want the latest release of an app with no manual download, and no version to remember.
+
+## Install
+
+Needs [workbench-core](https://github.com/GingerGraham/workbench-core) only. Only the `full` bundle includes it, so most people add it with `wb add`.
 
 ```sh
 wb add desktop
 ```
 
-## What this gives you
+New to workbench? Start with [Getting started](https://github.com/GingerGraham/workbench-core/blob/main/docs/guide/getting-started.md).
 
-- `list-opendeck-releases`/`list-noteshub-releases` — interactive helpers.
-- `gearlever`, and AppImages it manages: `audacity`, `joplin`, `internxt`,
-  `lmstudio`, `bionic` — see [AppImages through Gear Lever](#appimages-through-gear-lever).
-- Installers for `opendeck`, `noteshub` and `flatpak` — `wb tools install
-  <name>` to install the latest release, `wb tools upgrade <name>` to
-  update an app you already have. There is no version pin.
-- `wb tools list --status` and `wb tools upgrade` see OpenDeck as
-  installed when its Flatpak (user or system) is installed or the
-  `opendeck` binary is on `PATH`, or its `opendeck` RPM/DEB package is
-  installed. NotesHub is seen as installed from its `NotesHub` RPM or
-  `noteshub` DEB package.
-
-## AppImages through Gear Lever
-
-[Gear Lever](https://github.com/mijorus/gearlever) integrates AppImages
-with the desktop (menu entry, icon, a home under `~/AppImages`) and keeps
-them updated. Workbench installs it from Flathub, then installs AppImages
-through it with their update source already set, so one command gets you
-the current release and automatic updates:
+## Quick start
 
 ```sh
-wb tools install flatpak gearlever    # flatpak only if you don't have it
-wb tools install audacity joplin internxt lmstudio bionic
+wb tools install flatpak gearlever     # leave out flatpak if you already have it
+wb tools install audacity joplin       # download, check, integrate, set up updates
+wb tools upgrade joplin                # later: update when there is a newer release
+gearlever --list-installed             # what Gear Lever manages
+wb functions                           # everything this module defines
 ```
 
-| Tool | App | Updates from | Architectures |
-|---|---|---|---|
-| `audacity` | Audacity | GitHub releases, `audacity/audacity` | x86_64, aarch64 |
-| `joplin` | Joplin | GitHub releases, `laurent22/joplin` | x86_64 |
-| `internxt` | Internxt Drive | GitHub releases, `internxt/drive-desktop-linux` | x86_64 |
-| `lmstudio` | LM Studio | lmstudio.ai's latest-release URL | x86_64, aarch64 |
-| `bionic` | Bionic (LM Studio's agent app) | lmstudio.ai's latest-release URL | x86_64, aarch64 |
+## What it does
 
-What one `wb tools install <app>` does:
+### AppImages through Gear Lever
 
-1. Downloads the current AppImage. A GitHub download is checked against
-   the SHA-256 GitHub publishes for it, and refused without one. LM Studio
-   and Bionic publish no checksum, so those downloads are checked by HTTPS
-   alone, and the installer says so.
-2. Integrates it with Gear Lever (`gearlever --integrate`).
-3. Sets its update source in Gear Lever (`gearlever --set-update-source`).
+`wb tools install audacity`, `joplin`, `internxt`, `lmstudio` and `bionic` each download the current AppImage, integrate it with [Gear Lever](https://github.com/mijorus/gearlever), and tell Gear Lever where its updates come from. After that Gear Lever owns the app. See [AppImages through Gear Lever](docs/appimages.md).
 
-From then on Gear Lever owns the app: update it from Gear Lever's window,
-with `gearlever --update --all`, or with `wb tools upgrade <app>`. Running
-`wb tools install <app>` again, or `wb tools upgrade <app>`, re-applies the
-update source workbench declares (so an app you integrated by hand picks it
-up) and updates the app only when Gear Lever reports a newer release. Gear
-Lever won't update a running app; close it and run the command again.
-Remove an app in Gear Lever, or with `gearlever --remove <file>`.
+### OpenDeck and NotesHub
 
-Updates are Gear Lever's, so they are checked Gear Lever's way: it uses
-GitHub's SHA-256 digest to tell whether there's a newer release, but checks
-the downloaded update by HTTPS alone (Gear Lever 4.6.2). Only workbench's
-first download is checked against the digest.
+`wb tools install opendeck` installs OpenDeck from Flathub, or from its release package if that fails. `wb tools install noteshub` installs NotesHub from its release package. Both packages are checked against GitHub's SHA-256 before they are installed as root. `list-opendeck-releases` and `list-noteshub-releases` show the newest release tags. See [Reference](docs/reference.md#opendeck).
 
-Most AppImages need FUSE 2 to start. If `libfuse.so.2` is missing, the
-installer says which package provides it (`fuse-libs` on Fedora); it
-doesn't install it.
+### Flatpak
 
-The `gearlever` command runs the Flatpak's CLI (upstream suggests an alias
-for this). It isn't defined when you already have a `gearlever` command,
-alias or function.
+`wb tools install flatpak` installs Flatpak with your package manager and adds the Flathub remote. See [Reference](docs/reference.md#flatpak).
 
-`install-flatpak` is grouped here rather than `workbench-devtools`:
-Flatpak exists specifically to distribute GUI applications, so it belongs
-with its consumers.
+## Guides
 
-## Deliberate change from the precursor
+| Page | Read it when | In the shell |
+|---|---|---|
+| [AppImages through Gear Lever](docs/appimages.md) | You are installing an AppImage, or one will not open or will not update. | `wb module docs desktop appimages` |
+| [Reference](docs/reference.md) | You want every function, installer, setting and file, or the details of OpenDeck, NotesHub and Flatpak. | `wb module docs desktop reference` |
 
-The precursor gated this whole file behind
-`DOTFILES_OPTIONAL_INSTALLERS=true` on top of `loader.sh`'s own
-optional-tier registration — a second, redundant opt-in for a grab-bag
-file mixing unrelated apps. `workbench-core` has no equivalent second
-gate: registering this module at all (`wb add desktop`) *is* the opt-in,
-so that extra layer is dropped rather than ported.
+## Works with
 
-## Requires
+- [workbench-security](https://github.com/GingerGraham/workbench-security): its [password managers](https://github.com/GingerGraham/workbench-security/blob/main/docs/password-managers.md) page installs the Bitwarden desktop app from Flathub when Flatpak and a Flathub remote are set up, which `wb tools install flatpak` provides here.
 
-Nothing at install time — each app is installed via its own
-`install-<name>` function, run with `wb tools install <name>`.
+## Requirements
+
+- Linux. AppImages, Gear Lever and Flatpak are Linux only. On macOS the installers stop with a message. Only `list-opendeck-releases` and `list-noteshub-releases` work.
+- `sudo`, or `run0` where `sudo` is not available to you, for installers that add a package. AppImage installs need no root.
+- `curl`. AppImages also need FUSE 2 to start. The installer names the package if it is missing, and installs nothing.
+- x86-64 for most apps, and ARM for some. See the table in [AppImages through Gear Lever](docs/appimages.md#how-it-works).
+
+## Working on this module
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md).
