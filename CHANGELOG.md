@@ -4,6 +4,12 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-08
+
+### Changed
+
+- Updating documentation
+
 ## [0.5.0] - 2026-12-07
 
 ### Added
