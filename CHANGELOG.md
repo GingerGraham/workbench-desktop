@@ -4,6 +4,12 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a shell no longer makes the distro offer to install `flatpak` when
+  it isn't installed (Fedora's PackageKit prompt). The `gearlever` check that
+  the desktop functions run at shell start now looks for `flatpak` first.
+
 ## [0.5.1] - 2026-12-08
 
 ### Changed

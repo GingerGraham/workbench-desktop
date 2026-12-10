@@ -33,6 +33,12 @@ _DESKTOP_GEARLEVER_WRAPPER="false"
 if ! command -v gearlever >/dev/null 2>&1; then
     _DESKTOP_GEARLEVER_WRAPPER="true"
     gearlever() {
+        # Without flatpak, skip straight to the "isn't installed" message
+        # rather than running a missing command (D151).
+        if ! command -v flatpak >/dev/null 2>&1; then
+            echo "gearlever: Gear Lever isn't installed — run: wb tools install gearlever" >&2
+            return 127
+        fi
         if flatpak info --user it.mijorus.gearlever >/dev/null 2>&1; then
             flatpak run --user it.mijorus.gearlever "$@"
         elif flatpak info --system it.mijorus.gearlever >/dev/null 2>&1; then
@@ -48,6 +54,10 @@ fi
 # (then it works whatever this file thinks).
 _gearlever-available() {
     [[ "${_DESKTOP_GEARLEVER_WRAPPER}" == "false" ]] && return 0
+    # get-desktop-functions runs this at shell start. A host without flatpak
+    # would send the call to the distro's command-not-found handler, which on
+    # Fedora asks whether to install the package, so check first.
+    command -v flatpak >/dev/null 2>&1 || return 1
     flatpak info --user it.mijorus.gearlever >/dev/null 2>&1 \
         || flatpak info --system it.mijorus.gearlever >/dev/null 2>&1
 }
