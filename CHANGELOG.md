@@ -4,6 +4,8 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-10
+
 ### Fixed
 
 - Opening a shell no longer makes the distro offer to install `flatpak` when
