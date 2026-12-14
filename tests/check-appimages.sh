@@ -44,6 +44,7 @@ reset_state() {
     GL_LIST_FAILS="false"      # --list-installed exits non-zero
     GL_OFFLINE="false"         # --list-updates fails its connection check
     GL_RUNNING="false"         # --update skips the app as running
+    GL_UPDATE_FAILS="false"    # --update exits non-zero
     GL_MOVE="true"             # "move on integration"
     GL_INTEGRATE_NAME="Audacity"
     GL_SOURCE_STICKS="true"    # --set-update-source takes effect
@@ -122,6 +123,11 @@ fake_gearlever() {
                 echo "Internet connection not available" >&2
                 return 1
             fi
+            if [[ "${GL_JSON}" != "true" ]]; then
+                # Before 4.6.0: --json is ignored and a table is printed.
+                grep -F -f "${UPDATES}" "${STATE}" 2>/dev/null | tr '|' ' '
+                return 0
+            fi
             printf '{"schema_version": 1, "updates": %s}\n' "$(fake_entries_json true)"
             ;;
         --integrate)
@@ -146,6 +152,10 @@ fake_gearlever() {
             if [[ "${GL_RUNNING}" == "true" ]]; then
                 echo "$2 was skipped because the application is running; use --force to skip this check."
                 return 0
+            fi
+            if [[ "${GL_UPDATE_FAILS}" == "true" ]]; then
+                echo "Download failed" >&2
+                return 1
             fi
             echo "Downloading update from: GithubUpdater"
             echo "$2 updated successfully"
@@ -452,6 +462,98 @@ expect_log "install-test-badkey: unknown key 'asset'" "unknown declaration key: 
 install-test-badsource; rc=$?
 expect_rc 1 "${rc}" "unknown source"
 expect_no_call '.' "refused declarations: nothing called"
+
+# ── gearlever-update (shell/desktop.sh) ─────────────────────────────────────
+# Loaded like a shell would load it: the module's file, with the wrapper that
+# runs Gear Lever's Flatpak (this test has no `gearlever` command of its own).
+_wb_availability_needs() { :; }
+# shellcheck source=shell/desktop.sh disable=SC1091
+source "${REPO_ROOT}/shell/desktop.sh"
+
+HAND_ONE="${APPIMAGES}/one.appimage"
+HAND_TWO="${APPIMAGES}/two with space.appimage"
+HAND_THREE="${APPIMAGES}/three.appimage"
+# Apps you integrated yourself: none of them is a workbench tool, and one has
+# no update source.
+hand_integrated_apps() {
+    printf 'One|%s|GithubUpdater\nTwo|%s|StaticFileUpdater\nThree|%s|\n' \
+        "${HAND_ONE}" "${HAND_TWO}" "${HAND_THREE}" > "${STATE}"
+}
+
+reset_state
+hand_integrated_apps
+printf '%s\n%s\n' "${HAND_ONE}" "${HAND_TWO}" > "${UPDATES}"
+gearlever-update; rc=$?
+expect_rc 0 "${rc}" "gearlever-update (two hand-integrated apps have updates)"
+expect_call "^gearlever --update ${HAND_ONE} --yes\$" "gearlever-update: updates an app workbench never installed"
+expect_call "^gearlever --update ${HAND_TWO} --yes\$" "gearlever-update: a path with a space is passed whole"
+expect_no_call "^gearlever --update ${HAND_THREE} " "gearlever-update: leaves alone an app with nothing waiting"
+expect_log "2 updated, 0 skipped because they were running, 0 failed" "gearlever-update: summary"
+
+reset_state
+hand_integrated_apps
+gearlever-update; rc=$?
+expect_rc 0 "${rc}" "gearlever-update (nothing waiting)"
+expect_no_call '^gearlever --update ' "gearlever-update, nothing waiting: --update not called"
+expect_log "every app Gear Lever manages is up to date" "gearlever-update, nothing waiting: says up to date"
+
+reset_state
+hand_integrated_apps
+printf '%s\n' "${HAND_ONE}" > "${UPDATES}"
+GL_RUNNING="true"
+gearlever-update; rc=$?
+expect_rc 1 "${rc}" "gearlever-update (app running)"
+expect_log "${HAND_ONE} is running, so Gear Lever didn't update it" "gearlever-update, app running: says so"
+expect_log "0 updated, 1 skipped" "gearlever-update, app running: counted as skipped"
+
+reset_state
+hand_integrated_apps
+printf '%s\n' "${HAND_ONE}" > "${UPDATES}"
+GL_UPDATE_FAILS="true"
+gearlever-update; rc=$?
+expect_rc 1 "${rc}" "gearlever-update (an update fails)"
+expect_log "updating ${HAND_ONE} failed: Download failed" "gearlever-update, failed update: says why"
+
+reset_state
+hand_integrated_apps
+printf '%s\n' "${HAND_ONE}" > "${UPDATES}"
+GL_OFFLINE="true"
+gearlever-update; rc=$?
+expect_rc 1 "${rc}" "gearlever-update (offline)"
+expect_log "couldn't list its updates" "gearlever-update, offline: says so rather than 'up to date'"
+expect_no_call '^gearlever --update ' "gearlever-update, offline: nothing updated"
+
+reset_state
+hand_integrated_apps
+GL_JSON="false"
+gearlever-update; rc=$?
+expect_rc 1 "${rc}" "gearlever-update (Gear Lever older than 4.6.0)"
+expect_no_call '^gearlever --update ' "gearlever-update, old Gear Lever: nothing updated"
+
+reset_state
+GL_SCOPE="none"
+gearlever-update 2>"${WORK}/err"; rc=$?
+expect_rc 127 "${rc}" "gearlever-update (Gear Lever not installed)"
+if grep -qF "wb tools install gearlever" "${WORK}/err"; then
+    ok "gearlever-update, not installed: says how to install it"
+else
+    fail "gearlever-update, not installed: stderr was '$(cat "${WORK}/err")'"
+fi
+gearlever-update --if-installed 2>"${WORK}/err"; rc=$?
+expect_rc 0 "${rc}" "gearlever-update --if-installed (Gear Lever not installed)"
+if [[ ! -s "${WORK}/err" ]]; then
+    ok "gearlever-update --if-installed, not installed: silent"
+else
+    fail "gearlever-update --if-installed, not installed: stderr was '$(cat "${WORK}/err")'"
+fi
+expect_no_call '^gearlever' "gearlever-update, not installed: Gear Lever never run"
+
+reset_state
+gearlever-update --bogus 2>/dev/null; rc=$?
+expect_rc 2 "${rc}" "gearlever-update --bogus"
+gearlever-update --help >/dev/null; rc=$?
+expect_rc 0 "${rc}" "gearlever-update --help"
+expect_no_call '.' "gearlever-update, bad option and --help: nothing called"
 
 # ── gearlever wrapper (shell/desktop.sh) ─────────────────────────────────────
 for sh in bash zsh; do

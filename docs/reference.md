@@ -7,11 +7,12 @@ Every function, installer, setting and file this module provides. Functions link
 | Function | What it does | Explained in |
 |---|---|---|
 | `gearlever [args...]` | Runs Gear Lever's command-line tool from its Flatpak. Defined when your shell has no `gearlever` command, alias or function. | [AppImages](appimages.md#gear-lever-itself) |
+| `gearlever-update [--if-installed]` | Updates every app Gear Lever manages that has an update waiting, including apps you integrated yourself. `--if-installed` exits quietly when Gear Lever is not installed. `distro-update` runs it. | [AppImages](appimages.md#updating) |
 | `list-opendeck-releases` | Prints the ten newest OpenDeck release tags, newest first, from GitHub. | [Below](#opendeck) |
 | `list-noteshub-releases` | Prints the ten newest NotesHub release tags, newest first, from GitHub. | [Below](#noteshub) |
 | `get-desktop-functions` | Lists the functions this module defines. | |
 
-`wb functions` shows everything above, and lists `gearlever` as waiting for Gear Lever until it is installed. This module defines no aliases.
+`wb functions` shows everything above, and lists `gearlever` and `gearlever-update` as waiting for Gear Lever until it is installed. This module defines no aliases.
 
 ## Installers
 
