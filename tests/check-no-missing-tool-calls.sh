@@ -79,6 +79,21 @@ else
     fail "no flatpak: the gearlever wrapper ran a missing command: ${out}"
 fi
 
+# distro-update calls this on every run, with or without Gear Lever.
+out="$(run_in_fresh_bash "${BARE_BIN}" gearlever-update --if-installed)"
+if [[ "${out}" == *"rc=0"* && "${out}" == *"missing: " ]]; then
+    ok "no flatpak: gearlever-update --if-installed returns 0 and ran no missing command"
+else
+    fail "no flatpak: gearlever-update --if-installed should return 0 and run nothing missing, got: ${out}"
+fi
+
+out="$(run_in_fresh_bash "${BARE_BIN}" gearlever-update)"
+if [[ "${out}" == *"rc=127"* && "${out}" == *"missing: " ]]; then
+    ok "no flatpak: gearlever-update returns 127 and ran no missing command"
+else
+    fail "no flatpak: gearlever-update should return 127 and run nothing missing, got: ${out}"
+fi
+
 # ── flatpak present: behaviour unchanged ─────────────────────────────────────
 out="$(run_in_fresh_bash "${STUB_BIN}" _gearlever-available)"
 if [[ "${out}" == *"rc=0"* ]]; then

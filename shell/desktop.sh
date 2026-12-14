@@ -61,4 +61,88 @@ _gearlever-available() {
     flatpak info --user it.mijorus.gearlever >/dev/null 2>&1 \
         || flatpak info --system it.mijorus.gearlever >/dev/null 2>&1
 }
-_wb_availability_needs --install gearlever "Gear Lever (Flathub)" gearlever
+_wb_availability_needs --install gearlever "Gear Lever (Flathub)" gearlever gearlever-update
+
+# gearlever-update [--if-installed] — updates every app Gear Lever manages that
+# has an update waiting, whether workbench integrated it or you did by hand.
+# distro-update (workbench-distro) calls this after Flatpak.
+#
+# It asks Gear Lever for its update list, then updates each app by its path.
+# That is the same pair of calls shell/appimages.sh makes for one app, and for
+# the same reason: `--update <file> --yes` downloads even when nothing is
+# newer, so --list-updates has to decide first. The JSON is read with the
+# same grep and sed as there (that file isn't loaded in an interactive shell,
+# so the few lines are repeated here). Apps with no update source set are not
+# in Gear Lever's list, so they are not touched.
+#
+# Returns 0 when nothing failed, 1 when an app failed or was skipped because
+# it is running, or when Gear Lever couldn't check, 2 for a bad option and 127
+# when Gear Lever isn't installed. --if-installed turns that 127 into a quiet 0.
+gearlever-update() {
+    local if_installed="false" arg listing paths app_path out rc
+    local updated=0 skipped=0 failed=0
+
+    for arg in "$@"; do
+        case "${arg}" in
+            --if-installed) if_installed="true" ;;
+            -h|--help)
+                printf '%s\n' "Usage: gearlever-update [--if-installed]" \
+                    "Updates every app Gear Lever manages that has an update waiting." \
+                    "--if-installed exits quietly with status 0 when Gear Lever isn't installed."
+                return 0
+                ;;
+            *) echo "gearlever-update: unknown option '${arg}'" >&2; return 2 ;;
+        esac
+    done
+
+    if ! _gearlever-available; then
+        [[ "${if_installed}" == "true" ]] && return 0
+        echo "gearlever-update: Gear Lever isn't installed — run: wb tools install gearlever" >&2
+        return 127
+    fi
+
+    # --list-updates exits 1 when its connection check fails.
+    listing="$(gearlever --list-updates --json 2>/dev/null)"
+    rc=$?
+    case "${listing}" in
+        '{"schema_version": 1,'*) ;;
+        *) rc=1 ;;
+    esac
+    if [[ "${rc}" -ne 0 ]]; then
+        log_error "gearlever-update: Gear Lever couldn't list its updates. It needs an internet connection and Gear Lever 4.6.0 or newer."
+        return 1
+    fi
+
+    paths="$(printf '%s\n' "${listing}" \
+        | grep -o '{"name": [^{}]*}' \
+        | sed -n 's/.*"path": "\([^"]*\)".*/\1/p')"
+    if [[ -z "${paths}" ]]; then
+        log_info "gearlever-update: every app Gear Lever manages is up to date"
+        return 0
+    fi
+
+    while IFS= read -r app_path; do
+        [[ -z "${app_path}" ]] && continue
+        log_info "gearlever-update: updating ${app_path}"
+        out="$(gearlever --update "${app_path}" --yes 2>&1)"
+        rc=$?
+        case "${out}" in
+            *"was skipped because the application is running"*)
+                log_warn "gearlever-update: ${app_path} is running, so Gear Lever didn't update it. Close it and run gearlever-update again."
+                skipped=$((skipped + 1))
+                continue
+                ;;
+        esac
+        if [[ "${rc}" -ne 0 ]]; then
+            log_warn "gearlever-update: updating ${app_path} failed: ${out##*$'\n'}"
+            failed=$((failed + 1))
+        else
+            updated=$((updated + 1))
+        fi
+    done <<LIST
+${paths}
+LIST
+
+    log_info "gearlever-update: ${updated} updated, ${skipped} skipped because they were running, ${failed} failed"
+    [[ "${skipped}" -eq 0 && "${failed}" -eq 0 ]]
+}

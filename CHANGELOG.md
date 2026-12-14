@@ -4,6 +4,15 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`gearlever-update`.** Updates every app Gear Lever manages that has an
+  update waiting, including AppImages you integrated yourself that workbench
+  has no installer for. It asks Gear Lever for its update list first, so it
+  never downloads an app that is already current, and it leaves a running app
+  for next time. `--if-installed` exits quietly when Gear Lever is not
+  installed. With workbench-distro, `distro-update` runs it after Flatpak.
+
 ## [0.5.2] - 2026-12-10
 
 ### Fixed

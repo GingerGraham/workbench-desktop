@@ -47,14 +47,16 @@ What `wb tools install audacity` does:
 
 ```sh
 wb tools upgrade audacity
-gearlever --update --all
+gearlever-update
 ```
 
-From the first install on, Gear Lever owns the app. You can update it three ways: from Gear Lever's window, with `gearlever --update --all`, or with `wb tools upgrade <app>`.
+From the first install on, Gear Lever owns the app. You can update it three ways: from Gear Lever's window, with `gearlever-update` for every app at once, or with `wb tools upgrade <app>` for one of the apps above.
 
 Running `wb tools install <app>` again, or `wb tools upgrade <app>`, does two things. It sets the update source workbench declares again, so an app you integrated by hand picks one up. Then it updates the app, only when Gear Lever reports a newer release.
 
-Gear Lever will not update a running app. Close the app, and run the command again. When Gear Lever skips a running app, the command says so and returns an error.
+`gearlever-update` asks Gear Lever which apps have an update waiting, then updates those. It covers every app Gear Lever manages, including ones you integrated yourself that workbench has no installer for. An app with no update source set in Gear Lever has nothing to check, so it is left alone. `distro-update` runs `gearlever-update` after Flatpak, so one command updates the system, Flatpak, and these apps.
+
+Gear Lever will not update a running app. Close the app, and run the command again. When Gear Lever skips a running app, the command says so and returns an error. `gearlever-update` updates the other apps first, then returns an error.
 
 **How updates are checked.** Updates are Gear Lever's, so Gear Lever checks them its own way. For GitHub releases it uses GitHub's SHA-256 digest to tell whether there is a newer release, but it checks the downloaded update by HTTPS alone (as of Gear Lever 4.6.2). Only workbench's first download is checked against the digest.
 
@@ -65,6 +67,12 @@ Gear Lever will not update a running app. Close the app, and run the command aga
 The `gearlever` command runs the Flatpak's command-line tool. Upstream suggests an alias for this. It is defined when your shell has no `gearlever` command, alias or function already, and it prints "Gear Lever isn't installed" with exit status 127 when there is none. A copy that you installed yourself is used as it is.
 
 ## Choosing and removing
+
+### Apps you integrated before workbench
+
+Workbench finds an app by the name Gear Lever lists it under (`gearlever --list-installed`). If you already integrated Audacity, Joplin, Internxt Drive, LM Studio or Bionic, `wb tools install <app>` or `wb tools upgrade <app>` recognises it, does not download it again, and updates it. It also sets the update source workbench declares for that app, which replaces any source you chose in Gear Lever.
+
+If Gear Lever lists your copy under a different name than the one in the table above, workbench does not recognise it. `wb tools install <app>` then integrates a second copy. Remove the copy you do not want in Gear Lever. `gearlever-update` is not affected, because it works from Gear Lever's own list.
 
 Gear Lever must hold one copy of an app. If it already has more than one copy of an app integrated, `wb tools install <app>` stops and lists the copies. Remove the ones you do not want in Gear Lever, then run it again.
 
