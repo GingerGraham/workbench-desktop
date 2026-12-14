@@ -4,6 +4,8 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
 ### Added
 
 - **`gearlever-update`.** Updates every app Gear Lever manages that has an
