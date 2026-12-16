@@ -4,6 +4,8 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-16
+
 ### Fixed
 
 - Re-running an AppImage installer, or `wb tools upgrade` on one, could now and
