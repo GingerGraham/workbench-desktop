@@ -4,6 +4,13 @@ All notable changes to `workbench-desktop` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Re-running an AppImage installer, or `wb tools upgrade` on one, could now and
+  then say the app was up to date when Gear Lever had an update waiting,
+  skipping it until the next run. How often depended on timing. The check now
+  reads Gear Lever's whole update list before looking for the app.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

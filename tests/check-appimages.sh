@@ -240,12 +240,12 @@ fi
 
 # ── Glob to ERE ──────────────────────────────────────────────────────────────
 ere="$(_desktop_glob_to_ere "audacity-linux-*-x86_64.AppImage")"
-if printf '%s\n' "https://example.invalid/Audacity-4.0.1/audacity-linux-4.0.1-x86_64.AppImage" | grep -qE "${ere}"; then
+if grep -qE "${ere}" <<< "https://example.invalid/Audacity-4.0.1/audacity-linux-4.0.1-x86_64.AppImage"; then
     ok "glob→ERE matches the x86_64 asset URL"
 else
     fail "glob→ERE (${ere}) didn't match the x86_64 asset URL"
 fi
-if printf '%s\n' "https://example.invalid/Audacity-4.0.1/audacity-linux-4.0.1-aarch64.AppImage" | grep -qE "${ere}"; then
+if grep -qE "${ere}" <<< "https://example.invalid/Audacity-4.0.1/audacity-linux-4.0.1-aarch64.AppImage"; then
     fail "glob→ERE (${ere}) matched the aarch64 asset URL"
 else
     ok "glob→ERE rejects the aarch64 asset URL"
