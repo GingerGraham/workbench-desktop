@@ -421,13 +421,14 @@ _desktop_appimage_set_source() {
 # its own would download every time, so --list-updates decides first.
 _desktop_appimage_update() {
     local name="$1" app_path="$2" tool="$3"
-    local updates out rc
+    local updates update_paths out rc
 
     if ! updates="$(_desktop_gl_list updates)"; then
         log_error "${name}: Gear Lever couldn't check for updates (it found no internet connection). Try again: wb tools upgrade ${tool}"
         return 1
     fi
-    if ! printf '%s\n' "${updates}" | _desktop_gl_field path | grep -qxF "${app_path}"; then
+    update_paths="$(_desktop_gl_field path <<< "${updates}")"
+    if ! grep -qxF "${app_path}" <<< "${update_paths}"; then
         log_info "${name} is up to date (${app_path})"
         return 0
     fi
