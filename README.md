@@ -53,6 +53,7 @@ wb functions                           # everything this module defines
 ## Works with
 
 - [workbench-security](https://github.com/GingerGraham/workbench-security): its [password managers](https://github.com/GingerGraham/workbench-security/blob/main/docs/password-managers.md) page installs the Bitwarden desktop app from Flathub when Flatpak and a Flathub remote are set up, which `wb tools install flatpak` provides here.
+- [workbench-devtools](https://github.com/GingerGraham/workbench-devtools): the code editors, VS Code and Zed, install from there, next to `open-workspace`.
 
 ## Requirements
 
